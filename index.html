@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SDGs 性別平權 - 第一關</title>
+  <style>
+    :root{--bg:#cdebf1;--card:#fff;--accent:#2b8fb8}
+    html,body{height:100%;margin:0;font-family: "Microsoft JhengHei", "Noto Sans TC", Arial;}
+    body{background: linear-gradient(#e8f6f9, #cdebf1);display:flex;align-items:center;justify-content:center}
+    .game-wrap{width:1000px;height:650px;background: url('') center/cover no-repeat, linear-gradient(180deg,#eaf8fb,#d6f0f6);box-shadow:0 10px 30px rgba(0,0,0,.15);border-radius:12px;position:relative;overflow:hidden}
+    /* header */
+    .header{position:absolute;left:20px;top:16px;font-weight:700;font-size:20px;color:#1b4965}
+    .score{position:absolute;right:20px;top:16px;background:rgba(255,255,255,.9);padding:8px 12px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,.08);font-weight:600}
+    /* village */
+    .village{position:absolute;inset:70px 20px 20px 20px;background:linear-gradient(180deg,#c6f0d8,#e6f9f0);border-radius:10px;padding:16px}
+    .ground{position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(#8ed17a,#6fb65f);border-top-left-radius:140px 40px;border-top-right-radius:140px 40px}
+    .hut{position:absolute;width:90px;height:90px;cursor:pointer;transform-origin:center;transition:transform .15s}
+    .hut img{width:100%;height:100%;object-fit:contain}
+    .hut:hover{transform:scale(1.06)}
+    /* modal */
+    .modal-bg{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center}
+    .modal{background:var(--card);padding:18px;border-radius:10px;width:520px;max-width:92%;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+    .question{font-size:18px;margin-bottom:10px}
+    .answers{display:flex;flex-direction:column;gap:8px}
+    .ans-btn{padding:10px 12px;border-radius:8px;border:1px solid #e6eef2;background:#fbfbfb;cursor:pointer;text-align:left}
+    .ans-btn[disabled]{opacity:.6;cursor:not-allowed}
+    .hint{margin-top:8px;font-size:14px}
+    .result{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+    .btn{padding:8px 14px;border-radius:8px;border:none;background:var(--accent);color:white;cursor:pointer;font-weight:700}
+    .btn.secondary{background:#eaeff1;color:#21333a}
+    .tiny{font-size:13px;color:#3b5560}
+    /* end-screen */
+    .end-screen{display:none;position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.95),rgba(255,255,255,.85));align-items:center;justify-content:center}
+    .end-card{background:var(--card);padding:22px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.12);text-align:center;width:520px;max-width:92%}
+    .end-card h2{margin:0 0 8px}
+    .controls{display:flex;gap:12px;justify-content:center;margin-top:14px}
+    /* responsive */
+    @media (max-width:1080px){.game-wrap{width:92%;height:72vh}}
+  </style>
+</head>
+<body>
+  <div class="game-wrap" id="game">
+    <div class="header">SDGs 性別平權</div>
+    <div class="score" id="score">答對題數：0 / 10</div>
+
+    <div class="village">
+      <!-- decorative sky / trees -->
+      <svg style="position:absolute;left:40px;top:30px;opacity:.25" width="160" height="90"><circle cx="20" cy="40" r="16" fill="#fff" /></svg>
+      <!-- huts will be injected here -->
+      <div class="ground"></div>
+    </div>
+
+    <!-- modal for question -->
+    <div class="modal-bg" id="modalBg">
+      <div class="modal" role="dialog" aria-modal="true">
+        <div class="question" id="qText">題目</div>
+        <div class="answers" id="answers"></div>
+        <div class="hint tiny" id="hint"></div>
+        <div class="result">
+          <div class="tiny" id="qIndex">第 1 / 10 題</div>
+          <div>
+            <button class="btn secondary" id="closeBtn">關閉</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- end screen -->
+    <div class="end-screen" id="endScreen">
+      <div class="end-card" id="endCard">
+        <h2 id="endTitle">結果</h2>
+        <p id="endMessage"></p>
+        <div class="controls" id="endControls"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // --- 題庫（10 題，含選項與正確答案 index）
+    const questions = [
+      {q: '哪一項行為可以幫助促進職場上的性別平等？', opts: ['只招聘特定性別的候選人','依能力與經驗決定職務','讓某性別固定負責家務'], a:1, exp:'工作機會應以能力與經驗為主，而非性別。'},
+      {q: '在學校課程設計上，何者最有助於打破性別刻板印象？', opts: ['將職業與性別綁定','提供平等接觸各領域的機會','只鼓勵某性別學習理工科'], a:1, exp:'讓所有學生都有機會接觸不同領域，有助於打破刻板印象。'},
+      {q: '性別平權意味著什麼？', opts: ['消除所有性別差異','確保每個人獲得公平的機會與尊重','只重視女性權益'], a:1, exp:'性別平權是關於公平機會與尊重，而非抹去差異。'},
+      {q: '哪一項屬於性別刻板印象？', opts: ['認為家務是「應該由女性做」','支持家庭分工平等','主張教育資源均等分配'], a:0, exp:'將家務固定指定給某性別是刻板印象的一種。'},
+      {q: '在公共政策上為提升性別平等，政府可以採取下列哪項措施？', opts: ['提供育兒、照顧假與彈性工時','限制某性別參與特定行業','只提供單一性別津貼'], a:0, exp:'支持育兒與照顧的政策，能減少因家庭責任造成的職涯中斷。'},
+      {q: '如何對待跨性別或性別多元的人群？', opts: ['尊重其自我認同與基本權利','忽視他們的存在','強迫其隱藏身份'], a:0, exp:'尊重與保護是基本原則。'},
+      {q: '以下哪種做法有助於減少學校中的性別暴力？', opts: ['增設性別教育與防治課程','放任不管以免麻煩','只依靠學生自行處理'], a:0, exp:'主動教育與制度化防護能有效降低性別暴力。'},
+      {q: '企業要落實性別平等，哪項指標是合理的？', opts: ['透明的薪資結構與升遷機制','隱藏薪資來避免比較','專門設置某性別優先升遷'], a:0, exp:'透明機制能降低不公平與歧視。'},
+      {q: '若看到職場上有性別歧視行為，最適當的回應是？', opts: ['勇敢提出並尋求相關單位協助','保持沉默忽略','跟著歧視的人笑'], a:0, exp:'勇於指出並啟動協助管道能改善環境。'},
+      {q: '家務與照顧責任分配上，性別平等的做法是？', opts: ['雙方依能力與時間協商分工','由一方固定承擔所有責任','以性別作為分工依據'], a:0, exp:'協商分工與共享責任是合理做法。'}
+    ];
+
+    // --- 初始化
+    const village = document.querySelector('.village');
+    const scoreEl = document.getElementById('score');
+    const modalBg = document.getElementById('modalBg');
+    const qText = document.getElementById('qText');
+    const answersEl = document.getElementById('answers');
+    const hintEl = document.getElementById('hint');
+    const qIndexEl = document.getElementById('qIndex');
+    const closeBtn = document.getElementById('closeBtn');
+    const endScreen = document.getElementById('endScreen');
+    const endTitle = document.getElementById('endTitle');
+    const endMessage = document.getElementById('endMessage');
+    const endControls = document.getElementById('endControls');
+
+    let score = 0;
+    let answered = new Array(questions.length).fill(false);
+
+    // 隨機生成 10 間茅草屋於村莊不同位置
+    const hutPositions = [
+      {left:'8%', top:'50%'},{left:'22%', top:'38%'},{left:'36%', top:'54%'},{left:'50%', top:'36%'},{left:'66%', top:'50%'},
+      {left:'80%', top:'42%'},{left:'12%', top:'62%'},{left:'28%', top:'70%'},{left:'52%', top:'66%'},{left:'72%', top:'70%'}
+    ];
+
+    for(let i=0;i<10;i++){
+      const h = document.createElement('div');
+      h.className = 'hut';
+      h.style.left = hutPositions[i].left;
+      h.style.top = hutPositions[i].top;
+      h.dataset.index = i;
+      // 以簡單 SVG 當茅草屋圖示，避免外部資源
+      h.innerHTML = `<svg viewBox="0 0 100 100" width="90" height="90" aria-hidden="true">
+        <path d="M10 70 L50 20 L90 70 Z" fill="#a76d2b" stroke="#7b4f1b"/>
+        <rect x="30" y="60" width="40" height="28" rx="4" fill="#f1e1c6" stroke="#e0caa0"/>
+        <circle cx="50" cy="72" r="5" fill="#7b4f1b"/>
+      </svg>`;
+      h.addEventListener('click', onHutClick);
+      village.appendChild(h);
+    }
+
+    function onHutClick(e){
+      const idx = Number(e.currentTarget.dataset.index);
+      if(answered[idx]){
+        // already answered
+        flashInfo('此屋已回答過');
+        return;
+      }
+      showQuestion(idx);
+    }
+
+    function showQuestion(idx){
+      const item = questions[idx];
+      qText.textContent = item.q;
+      answersEl.innerHTML = '';
+      hintEl.textContent = '';
+      qIndexEl.textContent = `第 ${idx+1} / ${questions.length} 題`;
+
+      item.opts.forEach((opt, i)=>{
+        const b = document.createElement('button');
+        b.className = 'ans-btn';
+        b.textContent = opt;
+        b.addEventListener('click', ()=>selectAnswer(idx, i, b));
+        answersEl.appendChild(b);
+      });
+
+      modalBg.style.display = 'flex';
+    }
+
+    function selectAnswer(qidx, optIdx, btnEl){
+      // disable buttons
+      const btns = answersEl.querySelectorAll('button');
+      btns.forEach(b=>b.disabled=true);
+
+      const correct = questions[qidx].a;
+      answered[qidx] = true;
+
+      if(optIdx === correct){
+        score++;
+        hintEl.innerHTML = '回答正確 ✅<br>' + questions[qidx].exp;
+      } else {
+        hintEl.innerHTML = '回答錯誤 ❌<br>正確答案：' + questions[qidx].opts[correct] + '<br>' + questions[qidx].exp;
+      }
+
+      // 標示已回答的屋子
+      const hutEl = document.querySelector(`.hut[data-index="${qidx}"]`);
+      hutEl.style.opacity = '0.5';
+      hutEl.style.transform = 'scale(.95)';
+
+      updateScore();
+
+      // small delay then close modal automatically
+      setTimeout(()=>{
+        modalBg.style.display = 'none';
+        // check if all answered
+        if(answered.every(v=>v)){
+          showEndScreen();
+        }
+      }, 900);
+    }
+
+    function updateScore(){
+      scoreEl.textContent = `答對題數：${score} / ${questions.length}`;
+    }
+
+    function flashInfo(text){
+      const t = document.createElement('div');
+      t.textContent = text;
+      t.style.position='absolute';t.style.left='50%';t.style.top='8%';t.style.transform='translateX(-50%)';
+      t.style.background='rgba(255,255,255,.95)';t.style.padding='8px 12px';t.style.borderRadius='8px';t.style.boxShadow='0 6px 20px rgba(0,0,0,.12)';
+      document.getElementById('game').appendChild(t);
+      setTimeout(()=>t.remove(),900);
+    }
+
+    closeBtn.addEventListener('click', ()=>{ modalBg.style.display='none'; });
+
+    function showEndScreen(){
+      endScreen.style.display = 'flex';
+      if(score >= 8){
+        endTitle.textContent = '恭喜過關！';
+        endMessage.textContent = `你答對了 ${score} / ${questions.length} 題，表現優異！`; 
+        endControls.innerHTML = `
+          <a href="level2.html"><button class="btn">前往下一關</button></a>
+          <button class="btn secondary" id="reviewBtn">查看題目解析</button>
+        `;
+        document.getElementById('reviewBtn').addEventListener('click', showReview);
+      } else {
+        endTitle.textContent = '再接再厲！';
+        endMessage.textContent = `你答對了 ${score} / ${questions.length} 題。建議再練習一次哦。`;
+        endControls.innerHTML = `
+          <button class="btn" id="retryBtn">重新挑戰</button>
+          <button class="btn secondary" id="reviewBtn2">查看題目解析</button>
+        `;
+        document.getElementById('retryBtn').addEventListener('click', ()=>location.reload());
+        document.getElementById('reviewBtn2').addEventListener('click', showReview);
+      }
+    }
+
+    function showReview(){
+      // 生成解析視窗（簡單重用 modal）
+      modalBg.style.display = 'flex';
+      qText.textContent = '題目解析';
+      answersEl.innerHTML = '';
+      hintEl.textContent = '';
+      qIndexEl.textContent = '';
+
+      questions.forEach((it, i)=>{
+        const dv = document.createElement('div');
+        dv.style.marginBottom='10px';
+        dv.innerHTML = `<div style="font-weight:700">${i+1}. ${it.q}</div>
+          <div class="tiny">正確答案：${it.opts[it.a]}</div>
+          <div class="tiny">說明：${it.exp}</div>`;
+        answersEl.appendChild(dv);
+      });
+      // 改善關閉按鈕文字
+      closeBtn.textContent = '關閉解析';
+      closeBtn.onclick = ()=>{ modalBg.style.display='none'; closeBtn.textContent='關閉'; closeBtn.onclick=null; };
+
+      // 隱藏 endScreen while reviewing
+      endScreen.style.display = 'none';
+    }
+
+    // 初始分數
+    updateScore();
+
+  </script>
+</body>
+</html>

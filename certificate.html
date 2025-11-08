@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SDGs 性別平權小達人 - 學習證書</title>
+<style>
+  body {
+    margin: 0;
+    font-family: "微軟正黑體", sans-serif;
+    background: linear-gradient(to bottom right, #fff5cc, #d6f3ff);
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .certificate {
+    background: white;
+    width: 80%;
+    max-width: 700px;
+    padding: 50px;
+    border: 10px solid #f3d67a;
+    border-radius: 20px;
+    text-align: center;
+    box-shadow: 0 0 30px rgba(0,0,0,0.15);
+    position: relative;
+  }
+
+  h1 {
+    font-size: 28px;
+    color: #333;
+    margin-bottom: 20px;
+  }
+
+  h2 {
+    font-size: 24px;
+    color: #444;
+    margin: 20px 0 10px;
+  }
+
+  .name-input {
+    font-size: 20px;
+    padding: 10px;
+    border-radius: 10px;
+    border: 2px solid #ccc;
+    width: 60%;
+    text-align: center;
+    margin-top: 15px;
+  }
+
+  .name-display {
+    font-size: 26px;
+    font-weight: bold;
+    color: #0077b6;
+    border-bottom: 2px solid #0077b6;
+    display: inline-block;
+    min-width: 150px;
+  }
+
+  .download-btn {
+    margin-top: 30px;
+    background-color: #f3d67a;
+    color: #333;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 10px;
+    font-size: 18px;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+
+  .download-btn:hover {
+    background-color: #ffe98f;
+  }
+
+  @media print {
+    body {
+      background: white;
+    }
+    input, .download-btn {
+      display: none !important;
+    }
+    .certificate {
+      border: 8px solid #f3d67a;
+      box-shadow: none;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="certificate">
+  <h1>🎓 SDGs 性別平權小達人 🎓</h1>
+  <h2>學習證書</h2>
+  <p>此證書頒發給：</p>
+  <div class="name-display" id="display-name">________</div>
+  <br>
+  <input type="text" id="name-input" class="name-input" placeholder="請輸入您的姓名" oninput="updateName()">
+  <p style="margin-top:30px;">感謝您積極學習性別平權知識，展現出平等尊重的精神！</p>
+
+  <button class="download-btn" onclick="printCertificate()">下載學習證書</button>
+
+  <p style="margin-top:50px; font-size:14px; color:#666;">教育推廣活動｜聯合國永續發展目標 SDGs #5 性別平權</p>
+</div>
+
+<script>
+function updateName() {
+  const name = document.getElementById('name-input').value.trim() || "________";
+  document.getElementById('display-name').textContent = name;
+  // 將姓名暫存，供列印前使用
+  localStorage.setItem("certificateName", name);
+}
+
+function printCertificate() {
+  updateName();
+  window.print();
+}
+
+// 若使用者已經輸入過姓名，重新開啟頁面也會自動載入
+window.onload = function() {
+  const saved = localStorage.getItem("certificateName");
+  if (saved) {
+    document.getElementById("name-input").value = saved;
+    document.getElementById("display-name").textContent = saved;
+  }
+};
+</script>
+
+</body>
+</html>

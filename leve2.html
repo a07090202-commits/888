@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SDGs 性別平權 - 情境題</title>
+<style>
+  body {
+    margin: 0;
+    font-family: "微軟正黑體", sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    background: linear-gradient(to top, #aee1f9, #f9d7f9);
+    position: relative;
+  }
+
+  h1 {
+    position: absolute;
+    top: 10px;
+    left: 20px;
+    font-size: 22px;
+    color: #333;
+  }
+
+  #score-display {
+    position: absolute;
+    top: 10px;
+    right: 20px;
+    font-size: 18px;
+    font-weight: bold;
+  }
+
+  .scene {
+    background-image: url('https://cdn.pixabay.com/photo/2020/02/06/17/30/amusement-park-4823937_1280.png');
+    background-size: cover;
+    background-position: center;
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 70%;
+  }
+
+  .flower {
+    width: 80px;
+    height: 80px;
+    position: absolute;
+    cursor: pointer;
+    transition: transform 0.3s;
+  }
+  .flower:hover {
+    transform: scale(1.2);
+  }
+
+  .question-box {
+    position: absolute;
+    top: 20%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 70%;
+    background: white;
+    padding: 20px;
+    border-radius: 20px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.2);
+    display: none;
+  }
+
+  .options {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+
+  .option {
+    background: #f2f2f2;
+    padding: 10px 15px;
+    border-radius: 10px;
+    cursor: grab;
+    user-select: none;
+  }
+
+  .drop-zone {
+    border: 3px dashed #aaa;
+    border-radius: 15px;
+    width: 40%;
+    height: 100px;
+    display: inline-block;
+    vertical-align: top;
+    margin: 10px;
+    padding: 10px;
+    text-align: center;
+    font-size: 18px;
+    transition: background 0.3s;
+  }
+
+  .drop-zone.correct { background: #b4f0b4; }
+  .drop-zone.wrong { background: #f5b4b4; }
+
+  .result {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: white;
+    padding: 30px 40px;
+    border-radius: 25px;
+    text-align: center;
+    box-shadow: 0 0 20px rgba(0,0,0,0.3);
+    font-size: 20px;
+  }
+
+  .btn, button {
+    margin-top: 15px;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 10px;
+    background-color: #f7b5ff;
+    cursor: pointer;
+    font-size: 16px;
+  }
+
+</style>
+</head>
+<body>
+
+<h1>SDGs 性別平權 - 情境題</h1>
+<div id="score-display">答對題數：0/6</div>
+
+<div class="scene"></div>
+
+<div class="question-box" id="question-box">
+  <h2 id="q-title"></h2>
+  <div class="options" id="options"></div>
+  <div style="text-align:center;margin-top:15px;">
+    <div id="equal" class="drop-zone">性別平等</div>
+    <div id="unequal" class="drop-zone">不平等</div>
+  </div>
+</div>
+
+<script>
+const flowers = [
+  'https://cdn-icons-png.flaticon.com/512/765/765614.png',
+  'https://cdn-icons-png.flaticon.com/512/2909/2909763.png',
+  'https://cdn-icons-png.flaticon.com/512/744/744465.png'
+];
+
+let score = 0;
+let answered = 0;
+const totalQuestions = 6;
+const scoreDisplay = document.getElementById("score-display");
+const questionBox = document.getElementById("question-box");
+const qTitle = document.getElementById("q-title");
+const optionsBox = document.getElementById("options");
+
+const questionSets = [
+  {title:"有人說：女生應該待在家裡做家事。", options:[{text:"女生可以成為科學家或工程師。", ans:"平等"},{text:"女生只適合當家庭主婦。", ans:"不平等"}]},
+  {title:"學校籃球隊只有男生能參加。", options:[{text:"應該開放所有性別報名。", ans:"平等"},{text:"只有男生體力夠。", ans:"不平等"}]},
+  {title:"職場中，女生薪水比男生低。", options:[{text:"同工應同酬。", ans:"平等"},{text:"女生加班少所以應該少領。", ans:"不平等"}]}
+];
+
+// 隨機放置花
+flowers.forEach((url, i) => {
+  const img = document.createElement("img");
+  img.src = url;
+  img.className = "flower";
+  img.style.left = Math.random()*80 + 10 + "%";
+  img.style.bottom = Math.random()*10 + "%";
+  img.addEventListener("click", () => showQuestion(i));
+  document.body.appendChild(img);
+});
+
+function showQuestion(index){
+  const q = questionSets[index];
+  qTitle.textContent = q.title;
+  optionsBox.innerHTML = "";
+  q.options.forEach(opt=>{
+    const el = document.createElement("div");
+    el.className="option";
+    el.textContent = opt.text;
+    el.setAttribute("draggable","true");
+    el.dataset.answer = opt.ans;
+    optionsBox.appendChild(el);
+  });
+  questionBox.style.display="block";
+  enableDrag();
+}
+
+function enableDrag(){
+  document.querySelectorAll(".option").forEach(opt => {
+    opt.addEventListener("dragstart", e=>{
+      e.dataTransfer.setData("text/plain", e.target.dataset.answer);
+      e.dataTransfer.setData("id", e.target.textContent);
+    });
+  });
+
+  document.querySelectorAll(".drop-zone").forEach(zone=>{
+    zone.addEventListener("dragover", e=>e.preventDefault());
+    zone.addEventListener("drop", e=>{
+      e.preventDefault();
+      const ans = e.dataTransfer.getData("text/plain");
+      const text = e.dataTransfer.getData("id");
+      const correctZone = (e.target.id === "equal") ? "平等" : "不平等";
+      const dragged = [...document.querySelectorAll(".option")].find(o=>o.textContent===text);
+      if(dragged) dragged.draggable=false;
+      if(ans===correctZone){
+        score++;
+        zone.classList.add("correct");
+        setTimeout(()=>zone.classList.remove("correct"),500);
+      }else{
+        zone.classList.add("wrong");
+        setTimeout(()=>zone.classList.remove("wrong"),500);
+      }
+      answered++;
+      scoreDisplay.textContent = `答對題數：${score}/${totalQuestions}`;
+      if(answered>=totalQuestions/2*flowers.length) showResult();
+    });
+  });
+}
+
+function showResult(){
+  let resultText="";
+  if(score<=2) resultText="再加油";
+  else if(score<=4) resultText="進步中";
+  else resultText="平權達人";
+  const box=document.createElement("div");
+  box.className="result";
+  box.innerHTML=`<h2>${resultText}</h2>`;
+  if(resultText==="平權達人"){
+    box.innerHTML+=`<a href="certificate.html" class="btn">下載學習證書</a>`;
+  }else{
+    box.innerHTML+=`<button onclick="location.reload()">再次挑戰</button>`;
+  }
+  document.body.appendChild(box);
+}
+</script>
+
+</body>
+</html>
